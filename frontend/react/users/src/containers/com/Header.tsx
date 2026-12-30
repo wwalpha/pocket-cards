@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useLocation, useHistory } from 'react-router-dom';
 import { push } from 'connected-react-router';
 import { styled, alpha } from '@mui/material/styles';
@@ -11,14 +11,8 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/Add';
 import MoreIcon from '@mui/icons-material/MoreVert';
-import ReplayIcon from '@mui/icons-material/Replay';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackIos';
 import { ROUTE_PATHS, Consts } from '@constants';
-import { RootState } from 'typings';
-
-const audioRef = React.createRef<HTMLAudioElement>();
-
-const studyState = (state: RootState) => state.study;
 
 const Search = styled('div')(({ theme: { shape, palette, spacing } }) => ({
   position: 'relative',
@@ -59,7 +53,6 @@ export default () => {
   const history = useHistory();
   const { pathname } = useLocation();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const { current } = useSelector(studyState);
 
   const isMenuOpen = Boolean(anchorEl);
 
@@ -73,13 +66,6 @@ export default () => {
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   // Menu Close
   const handleMenuClose = () => setAnchorEl(null);
-
-  /** 音声再生 */
-  const handleReply = () => {
-    if (!window.location.hostname.startsWith('localhost')) {
-      audioRef.current?.play();
-    }
-  };
 
   // 表示中画面情報
   const screen = ROUTE_PATHS.ROUTE_INFO[pathname];
@@ -134,20 +120,6 @@ export default () => {
                   <MoreIcon fontSize="large" />
                 </IconButton>,
               ];
-            }
-
-            if (pathname === ROUTE_PATHS.PATHS_STUDY_CARD) {
-              const draw = [
-                <IconButton key="replyIcon" sx={{ p: 0.5 }} onClick={handleReply}>
-                  <ReplayIcon sx={{ color: 'common.white', fontSize: ({ spacing }) => spacing(4) }} />
-                </IconButton>,
-              ];
-
-              // if (current) {
-              //   draw.push(<audio key="replyAudio" ref={audioRef} src={`/${current.voiceTitle}`} />);
-              // }
-
-              return draw;
             }
           })()}
         </Toolbar>
