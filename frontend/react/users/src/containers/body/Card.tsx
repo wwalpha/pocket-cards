@@ -1,4 +1,4 @@
-import React, { createRef, useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { bindActionCreators } from 'redux';
 import { useDispatch, useSelector } from 'react-redux';
 import Fab from '@mui/material/Fab';
@@ -8,14 +8,14 @@ import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import { styled } from '@mui/material/styles';
 import { StudyActions } from '@actions';
 import { RootState, WordItem } from 'typings';
 
 const studyState = (state: RootState) => state.study;
 const appState = (state: RootState) => state.app;
-
-const audioRef = createRef<HTMLAudioElement>();
 
 const StyledBarButton = styled(Button)(({ theme: { spacing, palette } }) => ({
   marginLeft: spacing(1),
@@ -31,18 +31,22 @@ const card = () => {
   const actions = bindActionCreators(StudyActions, dispatch);
   const { current: word, rows, history } = useSelector(studyState);
   const [showText, setShowText] = React.useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  const playAudio = React.useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    audio.currentTime = 0;
+    audio.play().catch((error) => {
+      // 自動再生の制限やカードの切り替えによる中断は無視する
+      if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') console.error(error);
+    });
+  }, []);
 
   useEffect(() => {
-    const play = () => {
-      const audio = audioRef.current;
-
-      if (!window.location.hostname.startsWith('localhost')) {
-        audio && audio.play();
-      }
-    };
-
-    play();
-  }, [word]);
+    if (!window.location.hostname.startsWith('localhost')) playAudio();
+  }, [word, playAudio]);
 
   const handleTouchStart = () => setShowText(true);
 
@@ -143,6 +147,11 @@ const card = () => {
             </StyledBarButton>
           );
         })()}
+        {word?.mp3 && (
+          <IconButton aria-label="音声を再生" color="primary" sx={{ ml: 'auto' }} onClick={playAudio}>
+            <VolumeUpIcon />
+          </IconButton>
+        )}
       </Box>
 
       {(() => {
@@ -162,7 +171,7 @@ const card = () => {
               justifyContent="center"
               sx={{ width: '100%', height: '380px', p: 1, pt: 2 }}>
               <Card sx={{ width: '90%', height: '100%', borderRadius: 4, userSelect: 'none' }}>
-                <audio ref={audioRef} src={`/${word.mp3}`} />
+                {word.mp3 && <audio ref={audioRef} src={`/${word.mp3}`} />}
                 <CardContent sx={{ textAlign: 'center', pt: 6 }}>
                   <Typography variant="h4" gutterBottom align="center">
                     {word.question ? word.question.split('+').join(' ') : ''}
